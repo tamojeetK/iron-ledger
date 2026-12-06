@@ -12,6 +12,9 @@ icon-*.png              launcher icons
 
 **Live at https://tamojeetk.github.io/iron-ledger/**
 
+**Case study: https://tamojeetk.github.io/iron-ledger/case-study/** — problem framing,
+product decisions and what changed after feedback.
+
 ## 1. Hosting
 
 This repo deploys itself via GitHub Pages from `main`. Push to `main` and the

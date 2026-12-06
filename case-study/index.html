@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Iron Ledger — case study</title>
+<meta name="description" content="A workout tracker that plans around the gym you're actually standing in. Product decisions, iteration and build notes.">
+<meta name="theme-color" content="#0A0B0D">
+<meta property="og:title" content="Iron Ledger — case study">
+<meta property="og:description" content="A workout tracker that plans around the gym you're actually standing in.">
+<meta property="og:type" content="article">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0A0B0D; --surf:#121419; --surf2:#181B21; --line:#222730; --line2:#333945;
+  --txt:#EDF0F4; --mut:#8D96A4; --dim:#616A78;
+  --acc:#C6F24E; --acc-ink:#111803; --warn:#FF8A4C;
+  --max:1080px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--txt);
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  font-size:17px;line-height:1.65;-webkit-font-smoothing:antialiased;
+}
+img{max-width:100%;display:block;height:auto}
+a{color:inherit}
+h1,h2,h3{margin:0;letter-spacing:-.035em;font-weight:700;line-height:1.1}
+p{margin:0 0 1.1em}
+p:last-child{margin-bottom:0}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:500}
+
+/* nav */
+nav{position:sticky;top:0;z-index:30;background:rgba(10,11,13,.82);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:60px;gap:16px}
+.nm{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.02em;font-size:15px}
+.mk{width:24px;height:24px;border-radius:7px;background:var(--acc);display:grid;place-items:center;flex:0 0 auto}
+.mk svg{width:14px;height:14px}
+nav .links{display:flex;gap:8px}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:9px;border:1px solid var(--line2);
+  text-decoration:none;font-size:13.5px;font-weight:600;transition:.15s;white-space:nowrap}
+.btn:hover{border-color:var(--mut);background:var(--surf)}
+.btn.pri{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.btn.pri:hover{filter:brightness(1.08);background:var(--acc)}
+
+/* hero */
+header{padding:72px 0 54px;border-bottom:1px solid var(--line);overflow:hidden}
+.eyebrow{display:flex;gap:10px;align-items:center;margin-bottom:18px}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--acc)}
+h1{font-size:clamp(42px,8vw,76px);font-weight:800;margin-bottom:18px}
+.lede{font-size:clamp(19px,2.6vw,25px);line-height:1.45;color:var(--txt);max-width:21em;letter-spacing:-.018em;margin-bottom:26px}
+.lede em{font-style:normal;color:var(--acc)}
+.hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:38px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);
+  border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:44px}
+.fact{background:var(--bg);padding:14px 16px}
+.fact b{display:block;font-size:14.5px;font-weight:600;margin-top:5px;letter-spacing:-.01em}
+
+/* phones */
+.phone{position:relative;border-radius:clamp(28px,5vw,40px);background:linear-gradient(160deg,#2b3038,#14171c);padding:8px;
+  box-shadow:0 30px 70px -20px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.06);flex:0 0 auto}
+.phone>img{border-radius:clamp(22px,4vw,33px);width:100%}
+
+.fan{display:flex;justify-content:center;align-items:center;padding:4px 0 0}
+.fan .phone{width:min(18vw,170px)}
+.fan .phone:nth-child(1){transform:rotate(-6deg) translateY(16px);margin-right:-26px;z-index:1}
+.fan .phone:nth-child(2){z-index:3}
+.fan .phone:nth-child(3){transform:rotate(6deg) translateY(16px);margin-left:-26px;z-index:1}
+.fan-clip{padding-bottom:4px}
+
+/* sections */
+section{padding:84px 0;border-bottom:1px solid var(--line)}
+.sec-head{max-width:700px;margin-bottom:40px}
+.sec-head h2{font-size:clamp(28px,4.4vw,40px);margin:14px 0 16px}
+.sec-head p{color:var(--mut);font-size:18px}
+.split{display:grid;grid-template-columns:1fr minmax(200px,248px);gap:clamp(32px,6vw,72px);align-items:center}
+.split.flip{grid-template-columns:minmax(200px,248px) 1fr}
+.split.flip .copy{order:2}
+.copy h3{font-size:22px;margin-bottom:12px}
+.copy p{color:var(--mut)}
+.copy strong{color:var(--txt);font-weight:600}
+
+/* cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.cards.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:760px){.cards.two{grid-template-columns:1fr}}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:22px}
+.card h3{font-size:17.5px;margin-bottom:10px;letter-spacing:-.02em}
+.card p{font-size:15px;color:var(--mut);line-height:1.6}
+.tradeoff{margin-top:14px;padding-top:13px;border-top:1px solid var(--line);font-size:13.5px;color:var(--dim)}
+.tradeoff b{color:var(--warn);font-weight:600}
+
+/* iteration */
+.beat{display:grid;grid-template-columns:48px 1fr;gap:20px;padding:26px 0;border-top:1px solid var(--line)}
+.beat:last-child{border-bottom:1px solid var(--line)}
+.beat .n{font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--acc);padding-top:3px}
+.beat h3{font-size:19px;margin-bottom:9px}
+.beat p{color:var(--mut);font-size:15.5px}
+.quote{border-left:2px solid var(--line2);padding:2px 0 2px 16px;margin:0 0 14px;color:var(--txt);
+  font-size:15.5px;font-style:italic}
+
+/* build list */
+.blist{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.bitem{background:var(--bg);padding:17px 20px;display:grid;grid-template-columns:minmax(130px,190px) 1fr;gap:18px;align-items:baseline}
+.bitem dt{font-size:14px;font-weight:600;color:var(--txt)}
+.bitem dd{margin:0;font-size:15px;color:var(--mut)}
+
+/* status */
+.status{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:26px}
+.status ul{margin:0;padding-left:20px;color:var(--mut)}
+.status li{margin-bottom:9px}
+.status li:last-child{margin-bottom:0}
+.status strong{color:var(--txt);font-weight:600}
+
+footer{padding:52px 0 64px;color:var(--dim);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:center}
+
+@media(max-width:860px){
+  body{font-size:16px}
+  section{padding:60px 0}
+  .split,.split.flip{grid-template-columns:1fr;gap:34px}
+  .split.flip .copy{order:0}
+  .shot{max-width:260px;margin:0 auto}
+  .fan .phone{width:min(46vw,200px)}
+  .fan .phone:nth-child(1),.fan .phone:nth-child(3){display:none}
+  .bitem{grid-template-columns:1fr;gap:4px}
+  .beat{grid-template-columns:1fr;gap:8px}
+  nav .links .lbl{display:none}
+}
+</style>
+</head>
+<body>
+
+<nav><div class="wrap">
+  <span class="nm">
+    <span class="mk"><svg viewBox="0 0 24 24" fill="none" stroke="#111803" stroke-width="2.6" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></span>
+    Iron Ledger
+  </span>
+  <span class="links">
+    <a class="btn" href="https://github.com/tamojeetK/iron-ledger">Source</a>
+    <a class="btn pri" href="https://tamojeetk.github.io/iron-ledger/">Open the app</a>
+  </span>
+</div></nav>
+
+<header>
+  <div class="wrap">
+    <div class="eyebrow"><span class="dot"></span><span class="mono">Personal project · 2026</span></div>
+    <h1>Iron Ledger</h1>
+    <p class="lede">A workout tracker that plans around <em>the gym you're actually standing in</em> — and shows you what you've been quietly skipping.</p>
+    <div class="hero-actions">
+      <a class="btn pri" href="https://tamojeetk.github.io/iron-ledger/">Open the live app</a>
+      <a class="btn" href="https://github.com/tamojeetK/iron-ledger">View source</a>
+    </div>
+    <div class="facts">
+      <div class="fact"><span class="mono">Role</span><b>Solo — product, design, build</b></div>
+      <div class="fact"><span class="mono">Surface</span><b>Installable web app, iOS &amp; Android</b></div>
+      <div class="fact"><span class="mono">Stack</span><b>Vanilla JS, SVG, service worker</b></div>
+      <div class="fact"><span class="mono">Status</span><b>Live, in use</b></div>
+    </div>
+  </div>
+  <div class="fan-clip"><div class="fan">
+    <div class="phone"><img src="assets/today.webp" alt="Logging screen showing sets, weights and reps for a push session" loading="eager" width="786" height="1704"></div>
+    <div class="phone"><img src="assets/heatmap.webp" alt="Front and back body maps shaded by how many sets each muscle has had in the last seven days" loading="eager" width="786" height="1704"></div>
+    <div class="phone"><img src="assets/plan.webp" alt="Generated four-day training programme with exercises, sets and rep ranges" loading="eager" width="786" height="1704"></div>
+  </div></div>
+</header>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="mono">The problem</span>
+      <h2>Generic trackers assume you own a gym</h2>
+      <p>I train at cult.fit centres. Two problems kept showing up, and neither is about logging.</p>
+    </div>
+    <div class="cards">
+      <div class="card">
+        <h3>Plans that ignore your actual rack</h3>
+        <p>Equipment varies branch to branch. A plan that opens with a hack squat is useless if your centre doesn't have one — and you only find that out standing in front of the machine that isn't there.</p>
+      </div>
+      <div class="card">
+        <h3>No feedback on what you're skipping</h3>
+        <p>Nobody forgets chest day. People quietly under-train rear delts, calves and upper back for months without noticing, because nothing in a logging app ever tells them.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="mono">The idea</span>
+      <h2>Make the body the interface</h2>
+    </div>
+    <div class="split">
+      <div class="copy">
+        <h3>One map, two jobs</h3>
+        <p>The muscle map is both the <strong>input</strong> and the <strong>diagnostic</strong>. Tap a muscle to flag it; the same map shades every region by how many sets it has absorbed in the last seven days.</p>
+        <p>That means the thing you use to express intent is the same thing that shows you were wrong about it. Pale regions aren't a number buried in a stats tab — they're a visibly untouched part of a body.</p>
+        <p>Eighteen tappable regions per view, hand-drawn to real anatomical landmarks rather than generic blobs, because a region you can't identify is a region you won't tap.</p>
+      </div>
+      <div class="shot"><div class="phone"><img src="assets/heatmap.webp" alt="Volume heatmap across front and back figures" loading="lazy" width="786" height="1704"></div></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="mono">Decisions</span>
+      <h2>What I chose, and what it cost</h2>
+    </div>
+    <div class="cards two">
+      <div class="card">
+        <h3>Gate every exercise on real equipment</h3>
+        <p>119 exercises, each tagged with everything it needs — not just "dumbbells" but "dumbbells <em>and</em> an incline bench". You tick what your centre has once; every suggestion and generated plan respects it.</p>
+        <div class="tradeoff"><b>Cost:</b> a tedious setup screen on first run, in exchange for never being handed a lift you can't do.</div>
+      </div>
+      <div class="card">
+        <h3>Constrain the model, don't trust it</h3>
+        <p>The planner only ever sees the list of exercises you can actually perform, and anything it invents is dropped at validation before it reaches your log. Plans map one-to-one onto the logger by construction.</p>
+        <div class="tradeoff"><b>Cost:</b> less inventive programming than an unconstrained model, for output that is always loggable.</div>
+      </div>
+      <div class="card">
+        <h3>Two kinds of flag, not one</h3>
+        <p>"Want to train" and "needs attention" are different signals — one is preference, the other is a gap you've noticed. The planner weights them differently. Collapsing both into a single selected state would have thrown away the more useful one.</p>
+        <div class="tradeoff"><b>Cost:</b> a three-state tap cycle to teach instead of a toggle.</div>
+      </div>
+      <div class="card">
+        <h3>Analyse photos, never store them</h3>
+        <p>You can hand it progress photos and get back a read on which muscles to prioritise. The images go to the model in the moment; only the written assessment is kept.</p>
+        <div class="tradeoff"><b>Cost:</b> no progress-photo timeline — deliberately. A body-image feature that silently accumulates a photo archive is a liability, not a feature.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="mono">Iteration</span>
+      <h2>Two things I got wrong first</h2>
+    </div>
+    <div class="beat">
+      <div class="n">01</div>
+      <div>
+        <h3>The muscle map was a dead end</h3>
+        <p class="quote">"What do I do after selecting muscle groups?"</p>
+        <p>Fair. You could flag muscles and then… nothing happened with them. The only payoff was a four-day split you had to mentally map back onto today. The diagnosis had no action attached to it.</p>
+        <p>I added <strong>build today's session</strong>: one tap turns the flags plus the week's gaps into a single workout, previewed with its own reasoning, loaded straight into the log. The map stopped being a thing you looked at and became a thing you used.</p>
+      </div>
+    </div>
+    <div class="beat">
+      <div class="n">02</div>
+      <div>
+        <h3>The anatomy was unreadable</h3>
+        <p class="quote">"The current version lacks clarity regarding which part corresponds to which."</p>
+        <p>The first figures were abstract shapes. They shaded correctly and told you nothing — you couldn't say which blob was the rear delt.</p>
+        <p>I redrew them against real landmarks — split deltoid heads, a proper pec fan, the trapezius diamond, lats that read as wings — and added a <strong>labelled full-width view</strong> with leader lines to each region. Labels are tappable too, because hitting a rear delt with a thumb isn't realistic at compact size.</p>
+      </div>
+    </div>
+    <div class="split flip" style="margin-top:46px">
+      <div class="shot"><div class="phone"><img src="assets/labelled.webp" alt="Labelled front view of the muscle map with leader lines naming each region" loading="lazy" width="786" height="1704"></div></div>
+      <div class="copy">
+        <h3>Labels earn their space</h3>
+        <p>The compact two-figure view stays the default — it's the one that shows front and back at a glance. The labelled view is a mode you switch into, one figure at full width, every region named.</p>
+        <p>Flagged muscles colour their own labels, so your priorities are legible without decoding the shading.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="mono">Build</span>
+      <h2>How it's put together</h2>
+      <p>One HTML file, no framework, no build step. It runs in two different environments from the same source.</p>
+    </div>
+    <dl class="blist">
+      <div class="bitem"><dt>Muscle map</dt><dd>Hand-authored SVG. One set of paths per side, mirrored at render, so 18 regions cover both halves of each figure without duplicate geometry.</dd></div>
+      <div class="bitem"><dt>Dual runtime</dt><dd>Detects where it's running. Hosted on Claude it syncs across devices and uses the hosted model; self-hosted it falls back to local storage and your own Gemini key — same codebase, no flags to set.</dd></div>
+      <div class="bitem"><dt>Offline</dt><dd>Service worker caches the shell. Verified with a cold reload on a killed connection — gym basements don't have signal.</dd></div>
+      <div class="bitem"><dt>Install</dt><dd>Web manifest and icons, so it goes to the home screen on iOS and Android and launches without browser chrome.</dd></div>
+      <div class="bitem"><dt>Model output</dt><dd>Prompts demand strict JSON; responses are schema-checked and every exercise name is matched against the library before anything is written.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="mono">Honest status</span>
+      <h2>What's proven and what isn't</h2>
+    </div>
+    <div class="status">
+      <ul>
+        <li><strong>Built for my own training.</strong> One user — me. There are no adoption or retention numbers here, and I'm not going to invent any.</li>
+        <li><strong>Unproven:</strong> whether seeing a weekly-volume map actually changes what someone trains over months, or just feels good for a week. That's the central bet and it needs a longer run than I've given it.</li>
+        <li><strong>Untested at the edges:</strong> the equipment list is modelled on the cult.fit centres I use. Whether it maps cleanly onto an unfamiliar gym is an open question.</li>
+        <li><strong>Next:</strong> per-exercise progression tracking, deload detection when volume stalls, and putting it in front of people who train differently than I do.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer><div class="wrap">
+  <span>Iron Ledger — built and written by Tamojeet.</span>
+  <span><a href="https://tamojeetk.github.io/iron-ledger/">Live app</a> · <a href="https://github.com/tamojeetK/iron-ledger">Source</a></span>
+</div></footer>
+
+</body>
+</html>
